@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>圓形發光錯覺實驗室</title>
+    <style>
+        body {
+            font-family: "Microsoft JhengHei", sans-serif;
+            background-color: #f0f0f2;
+            color: #222;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h1 { margin-bottom: 20px; }
+
+        .game-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 30px;
+            width: 100%;
+            max-width: 900px;
+            margin-bottom: 30px;
+        }
+
+        .figure-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            flex: 1;
+            min-width: 320px;
+        }
+
+        .figure-title {
+            font-size: 28px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        svg {
+            width: 100%;
+            height: auto;
+            background-color: #fff;
+            border-radius: 8px;
+            filter: drop-shadow(0 2px 5px rgba(0,0,0,0.1));
+        }
+
+        .controls-container {
+            background: #ffffff;
+            padding: 20px 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+            width: 100%;
+            max-width: 700px;
+        }
+
+        .control-group {
+            margin-bottom: 15px;
+        }
+
+        .control-label {
+            display: flex;
+            justify-content: space-between;
+            font-weight: 600;
+            margin-bottom: 5px;
+            font-size: 0.95rem;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 8px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>圓形發光錯覺實驗室</h1>
+
+    <div class="game-container">
+        <!-- 圖形 A -->
+        <div class="figure-box">
+            <div class="figure-title">A</div>
+            <svg id="svgA" viewBox="0 0 400 400">
+                <defs>
+                    <!-- A 漸層：內黑外白 -->
+                    <radialGradient id="gradA" cx="50%" cy="50%" r="50%">
+                        <stop id="stopA_inner" offset="0%" stop-color="#000"/>
+                        <stop id="stopA_outer" offset="100%" stop-color="#fff"/>
+                    </radialGradient>
+                    <!-- 遮罩：定義中央圓形洞口 -->
+                    <mask id="maskA">
+                        <rect x="0" y="0" width="400" height="400" fill="white" />
+                        <circle id="holeA" cx="200" cy="200" r="60" fill="black" />
+                    </mask>
+                </defs>
+                <!-- 套用遮罩的圓形背景 -->
+                <circle cx="200" cy="200" r="180" fill="url(#gradA)" mask="url(#maskA)" />
+            </svg>
+        </div>
+
+        <!-- 圖形 B -->
+        <div class="figure-box">
+            <div class="figure-title">B</div>
+            <svg id="svgB" viewBox="0 0 400 400">
+                <defs>
+                    <!-- B 漸層：內白外黑 -->
+                    <radialGradient id="gradB" cx="50%" cy="50%" r="50%">
+                        <stop id="stopB_inner" offset="0%" stop-color="#fff"/>
+                        <stop id="stopB_outer" offset="100%" stop-color="#000"/>
+                    </radialGradient>
+                    <mask id="maskB">
+                        <rect x="0" y="0" width="400" height="400" fill="white" />
+                        <circle id="holeB" cx="200" cy="200" r="60" fill="black" />
+                    </mask>
+                </defs>
+                <circle cx="200" cy="200" r="180" fill="url(#gradB)" mask="url(#maskB)" />
+            </svg>
+        </div>
+    </div>
+
+    <div class="controls-container">
+        <div class="control-group">
+            <div class="control-label">
+                <span>A 漸層平滑度 (100 為最平滑)</span>
+                <span id="valA_Grad">100</span>
+            </div>
+            <input type="range" id="sliderA_Grad" min="0" max="100" value="100">
+        </div>
+
+        <div class="control-group">
+            <div class="control-label">
+                <span>B 漸層平滑度 (100 為最平滑)</span>
+                <span id="valB_Grad">100</span>
+            </div>
+            <input type="range" id="sliderB_Grad" min="0" max="100" value="100">
+        </div>
+
+        <div class="control-group">
+            <div class="control-label">
+                <span>A 中央圓形半徑</span>
+                <span id="valA_Width">60</span>
+            </div>
+            <input type="range" id="sliderA_Width" min="10" max="150" value="60">
+        </div>
+
+        <div class="control-group">
+            <div class="control-label">
+                <span>B 中央圓形半徑</span>
+                <span id="valB_Width">60</span>
+            </div>
+            <input type="range" id="sliderB_Width" min="10" max="150" value="60">
+        </div>
+    </div>
+
+    <script>
+        const sliders = {
+            gradA: document.getElementById('sliderA_Grad'),
+            gradB: document.getElementById('sliderB_Grad'),
+            widthA: document.getElementById('sliderA_Width'),
+            widthB: document.getElementById('sliderB_Width')
+        };
+
+        const values = {
+            gradA: document.getElementById('valA_Grad'),
+            gradB: document.getElementById('valB_Grad'),
+            widthA: document.getElementById('valA_Width'),
+            widthB: document.getElementById('valB_Width')
+        };
+
+        const holes = {
+            A: document.getElementById('holeA'),
+            B: document.getElementById('holeB')
+        };
+
+        const stops = {
+            A_inner: document.getElementById('stopA_inner'),
+            B_inner: document.getElementById('stopB_inner')
+        };
+
+        function update() {
+            const rA = parseInt(sliders.widthA.value);
+            const rB = parseInt(sliders.widthB.value);
+            const gA = parseInt(sliders.gradA.value);
+            const gB = parseInt(sliders.gradB.value);
+            const maxR = 180; // 背景大圓半徑
+
+            // 1. 更新中央圓形孔洞大小 (確保幾何邊緣銳利)
+            holes.A.setAttribute('r', rA);
+            holes.B.setAttribute('r', rB);
+
+            // 2. 更新漸層平滑度
+            // 讓內圈漸層點緊貼孔洞邊緣。
+            // 數值 100 表示漸層從孔洞邊緣 (r/maxR) 開始過渡到外圈。
+            // 數值越小，漸層起始點越往外靠，縮短過渡區域。
+            const offsetA = (rA / maxR * 100) + (100 - gA) * (1 - rA/maxR);
+            const offsetB = (rB / maxR * 100) + (100 - gB) * (1 - rB/maxR);
+
+            stops.A_inner.setAttribute('offset', (rA/maxR * 100) + '%'); // 固定在孔洞邊緣
+            stops.B_inner.setAttribute('offset', (rB/maxR * 100) + '%');
+
+            // 調整漸層的平滑終點（模擬拉長過渡區）
+            // 透過調整漸層點的 offset 來實現平滑度
+            document.getElementById('stopA_outer').setAttribute('offset', (100 - (100 - gA) * 0.8) + '%');
+            document.getElementById('stopB_outer').setAttribute('offset', (100 - (100 - gB) * 0.8) + '%');
+
+            // 3. 更新顯示文字
+            values.gradA.textContent = gA;
+            values.gradB.textContent = gB;
+            values.widthA.textContent = rA;
+            values.widthB.textContent = rB;
+        }
+
+        Object.values(sliders).forEach(s => s.addEventListener('input', update));
+        update();
+    </script>
+</body>
+</html>
